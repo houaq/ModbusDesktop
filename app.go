@@ -15,6 +15,8 @@ import (
 	"ModbusDesktop/internal/modbus"
 )
 
+const Version = "0.1.0"
+
 // App is the Wails application struct bound to the frontend.
 type App struct {
 	ctx     context.Context
@@ -147,6 +149,11 @@ func NewApp() *App {
 
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+}
+
+// GetVersion returns the application version string.
+func (a *App) GetVersion() string {
+	return Version
 }
 
 // rtuKey builds the pool lookup key from connection parameters.

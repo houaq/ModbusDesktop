@@ -12,13 +12,14 @@ import (
 //go:embed all:frontend/build
 var assets embed.FS
 
+//go:embed frontend/static/logo.png
+var appIcon []byte
+
 func main() {
-	// Create an instance of the app structure
 	app := NewApp()
 
-	// Create application with options
 	err := wails.Run(&options.App{
-		Title:  "ModbusDesktop",
+		Title:  "Modbus Desktop",
 		Width:  1024,
 		Height: 768,
 		AssetServer: &assetserver.Options{
@@ -33,7 +34,8 @@ func main() {
 			TitleBar: mac.TitleBarDefault(),
 			About: &mac.AboutInfo{
 				Title:   "ModbusDesktop",
-				Message: "A cross-platform desktop application for Modbus works.",
+				Message: "Version " + Version + "\n\nA cross-platform Modbus master debugging tool.",
+				Icon:    appIcon,
 			},
 		},
 	})

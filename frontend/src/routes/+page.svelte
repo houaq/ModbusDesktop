@@ -100,6 +100,7 @@
   let storageReady = $state(false);
   let aboutOpen = $state(false);
   let serialPorts = $state([]);
+  let appVersion = $state("");
 
   // New/Edit task dialog
   let taskDialogOpen = $state(false);
@@ -116,6 +117,8 @@
     storageReady = true;
     window.addEventListener("keydown", handleGlobalKey);
     refreshSerialPorts();
+    const app = backend();
+    if (app) app.GetVersion().then((v) => (appVersion = v)).catch(() => {});
     return () => window.removeEventListener("keydown", handleGlobalKey);
   });
 
@@ -969,8 +972,8 @@
           </Button>
         {/if}
 
-        <Button variant="secondary" size="sm" onclick={() => void readOnce(task)} disabled={task.busy || task.connectionState !== "Connected"}>
-          <RefreshCwIcon class={task.busy && !task.writeBusy ? "animate-spin" : ""} />
+        <Button variant="secondary" size="sm" onclick={() => void readOnce(task)} disabled={task.writeBusy || task.connectionState !== "Connected"}>
+          <RefreshCwIcon class={task.busy && !task.polling && !task.writeBusy ? "animate-spin" : ""} />
           Read Once
         </Button>
 
@@ -980,7 +983,7 @@
             Stop Poll
           </Button>
         {:else}
-          <Button variant="secondary" size="sm" onclick={() => startPoll(task)} disabled={task.busy || task.connectionState !== "Connected"}>
+          <Button variant="secondary" size="sm" onclick={() => startPoll(task)} disabled={task.connectionState !== "Connected"}>
             <PlayIcon class="size-4" />
             Start Poll
           </Button>
@@ -1082,10 +1085,10 @@
 
     <!-- ── Status bar ── -->
     <div class="grid shrink-0 items-center border-b px-4 py-1.5 text-xs md:grid-cols-6">
-      <div><span class="text-muted-foreground">Last OK: </span>{task.lastSuccessTime || "-"}</div>
-      <div><span class="text-muted-foreground">RTT: </span>{task.lastRttMs || 0} ms</div>
-      <div><span class="text-muted-foreground">Req: </span>{task.requestCount}</div>
-      <div><span class="text-muted-foreground">OK/Err/TO: </span>{task.successCount}/{task.errorCount}/{task.timeoutCount}</div>
+      <div><span class="text-muted-foreground">Last OK: </span> {task.lastSuccessTime || "-"}</div>
+      <div><span class="text-muted-foreground">RTT: </span> {task.lastRttMs || 0} ms</div>
+      <div><span class="text-muted-foreground">Requests: </span> {task.requestCount}</div>
+      <div><span class="text-muted-foreground">OK/Err/Timeouts: </span> {task.successCount}/{task.errorCount}/{task.timeoutCount}</div>
       <div class="md:col-span-2 flex justify-end">
         <Button variant="ghost" size="sm" class="h-6 px-2 text-xs" onclick={() => void resetStats(task)}>
           <RotateCcwIcon class="size-3" />
@@ -1232,7 +1235,7 @@
       <div class="space-y-4 py-1 text-sm">
         <!-- Task name -->
         <div>
-          <Label for="dlg-name">Task Name</Label>
+          <Label class="mb-1" for="dlg-name">Task Name</Label>
           <Input
             id="dlg-name"
             value={taskDialogDraft.name}
@@ -1262,27 +1265,27 @@
           {#if taskDialogDraft.connectionType === "TCP"}
             <div class="grid grid-cols-4 gap-2">
               <div class="col-span-2">
-                <Label for="dlg-host">Host</Label>
+                <Label class="mb-1" for="dlg-host">Host</Label>
                 <Input id="dlg-host" bind:value={taskDialogDraft.host}
                   oninput={() => { if (!taskDialogDraft.manualName) taskDialogDraft.name = generatedName(taskDialogDraft); }} />
               </div>
               <div>
-                <Label for="dlg-port">Port</Label>
+                <Label class="mb-1" for="dlg-port">Port</Label>
                 <Input id="dlg-port" type="number" min="1" max="65535" bind:value={taskDialogDraft.port} />
               </div>
               <div>
-                <Label for="dlg-unit">Unit ID</Label>
+                <Label class="mb-1" for="dlg-unit">Unit ID</Label>
                 <Input id="dlg-unit" type="number" min="0" max="255" bind:value={taskDialogDraft.unitId} />
               </div>
               <div>
-                <Label for="dlg-timeout">Timeout ms</Label>
+                <Label class="mb-1" for="dlg-timeout">Timeout ms</Label>
                 <Input id="dlg-timeout" type="number" min="1" bind:value={taskDialogDraft.timeoutMs} />
               </div>
             </div>
           {:else}
             <div class="grid grid-cols-4 gap-2">
               <div class="col-span-2">
-                <Label for="dlg-sport">Serial Port</Label>
+                <Label class="mb-1" for="dlg-sport">Serial Port</Label>
                 <div class="flex gap-1">
                   <Input id="dlg-sport" list="dlg-sport-list" bind:value={taskDialogDraft.serialPort}
                     placeholder="/dev/cu.usbserial or COM3"
@@ -1296,35 +1299,35 @@
                 </div>
               </div>
               <div>
-                <Label for="dlg-baud">Baud Rate</Label>
+                <Label class="mb-1" for="dlg-baud">Baud Rate</Label>
                 <select id="dlg-baud" class="border-input bg-background h-9 w-full rounded-md border px-3 text-sm shadow-xs outline-none" bind:value={taskDialogDraft.baudRate}>
                   {#each [2400, 4800, 9600, 19200, 38400, 57600, 115200] as b}<option value={b}>{b}</option>{/each}
                 </select>
               </div>
               <div>
-                <Label for="dlg-data">Data Bits</Label>
+                <Label class="mb-1" for="dlg-data">Data Bits</Label>
                 <select id="dlg-data" class="border-input bg-background h-9 w-full rounded-md border px-3 text-sm shadow-xs outline-none" bind:value={taskDialogDraft.dataBits}>
                   <option value={7}>7</option><option value={8}>8</option>
                 </select>
               </div>
               <div>
-                <Label for="dlg-parity">Parity</Label>
+                <Label class="mb-1" for="dlg-parity">Parity</Label>
                 <select id="dlg-parity" class="border-input bg-background h-9 w-full rounded-md border px-3 text-sm shadow-xs outline-none" bind:value={taskDialogDraft.parity}>
                   <option value="N">None</option><option value="E">Even</option><option value="O">Odd</option>
                 </select>
               </div>
               <div>
-                <Label for="dlg-stop">Stop Bits</Label>
+                <Label class="mb-1" for="dlg-stop">Stop Bits</Label>
                 <select id="dlg-stop" class="border-input bg-background h-9 w-full rounded-md border px-3 text-sm shadow-xs outline-none" bind:value={taskDialogDraft.stopBits}>
                   <option value={1}>1</option><option value={2}>2</option>
                 </select>
               </div>
               <div>
-                <Label for="dlg-rtu-unit">Unit ID</Label>
+                <Label class="mb-1" for="dlg-rtu-unit">Unit ID</Label>
                 <Input id="dlg-rtu-unit" type="number" min="1" max="247" bind:value={taskDialogDraft.unitId} />
               </div>
               <div>
-                <Label for="dlg-rtu-timeout">Timeout ms</Label>
+                <Label class="mb-1" for="dlg-rtu-timeout">Timeout ms</Label>
                 <Input id="dlg-rtu-timeout" type="number" min="1" bind:value={taskDialogDraft.timeoutMs} />
               </div>
             </div>
@@ -1336,7 +1339,7 @@
           <legend class="px-1 text-xs font-medium text-muted-foreground">Register Table</legend>
           <div class="grid grid-cols-3 gap-2">
             <div>
-              <Label for="dlg-table">Type</Label>
+              <Label class="mb-1" for="dlg-table">Type</Label>
               <select id="dlg-table" class="border-input bg-background h-9 w-full rounded-md border px-3 text-sm shadow-xs outline-none" bind:value={taskDialogDraft.tableType}
                 onchange={() => { if (!taskDialogDraft.manualName) taskDialogDraft.name = generatedName(taskDialogDraft); }}>
                 <option value="coils">Coils</option>
@@ -1346,12 +1349,12 @@
               </select>
             </div>
             <div>
-              <Label for="dlg-start">Start Address</Label>
+              <Label class="mb-1" for="dlg-start">Start Address</Label>
               <Input id="dlg-start" type="number" min="0" max="65535" bind:value={taskDialogDraft.startAddress}
                 oninput={() => { if (!taskDialogDraft.manualName) taskDialogDraft.name = generatedName(taskDialogDraft); }} />
             </div>
             <div>
-              <Label for="dlg-qty">Quantity</Label>
+              <Label class="mb-1" for="dlg-qty">Quantity</Label>
               <Input id="dlg-qty" type="number" min="1" bind:value={taskDialogDraft.quantity}
                 oninput={() => { if (!taskDialogDraft.manualName) taskDialogDraft.name = generatedName(taskDialogDraft); }} />
             </div>
@@ -1363,11 +1366,11 @@
           <legend class="px-1 text-xs font-medium text-muted-foreground">Polling</legend>
           <div class="grid grid-cols-2 gap-2">
             <div>
-              <Label for="dlg-interval">Interval ms</Label>
+              <Label class="mb-1" for="dlg-interval">Interval ms</Label>
               <Input id="dlg-interval" type="number" min="100" bind:value={taskDialogDraft.pollIntervalMs} />
             </div>
             <div>
-              <Label for="dlg-logmode">Log Mode</Label>
+              <Label class="mb-1" for="dlg-logmode">Log Mode</Label>
               <select id="dlg-logmode" class="border-input bg-background h-9 w-full rounded-md border px-3 text-sm shadow-xs outline-none" bind:value={taskDialogDraft.logMode}>
                 <option>Requests + Errors</option>
                 <option>Errors Only</option>
@@ -1405,7 +1408,7 @@
           </div>
 
           <div>
-            <Label for="write-val">New Value</Label>
+            <Label for="write-val" class="mb-1">New Value</Label>
             {#if task.pendingWrite.multiple}
               <div class="mt-2 max-h-64 space-y-2 overflow-auto">
                 {#each task.pendingWrite.rows as row, index}
@@ -1458,13 +1461,21 @@
 <Dialog.Root bind:open={aboutOpen}>
   <Dialog.Content class="sm:max-w-[380px]">
     <Dialog.Header>
-      <Dialog.Title>ModbusDesktop</Dialog.Title>
-      <Dialog.Description>A cross-platform Modbus master debugging tool.</Dialog.Description>
+      <div class="flex items-center gap-4 pb-1">
+        <img src="/logo.png" alt="ModbusDesktop" class="size-16 shrink-0 rounded-xl" />
+        <div>
+          <Dialog.Title class="text-lg">ModbusDesktop</Dialog.Title>
+          {#if appVersion}
+            <p class="text-sm text-muted-foreground">Version {appVersion}</p>
+          {/if}
+          <Dialog.Description class="mt-0.5">A cross-platform Modbus master debugging tool.</Dialog.Description>
+        </div>
+      </div>
     </Dialog.Header>
-    <div class="space-y-2 py-2 text-sm text-muted-foreground">
+    <div class="space-y-2 py-1 text-sm text-muted-foreground">
       <p>Supports Modbus TCP and RTU Serial (master/client mode). Multiple tasks can share one serial port with different Unit IDs.</p>
-      <p>Function codes: 01 02 03 04 05 06 15 16</p>
-      <div class="mt-3 space-y-1 rounded-md bg-muted p-3 font-mono text-xs">
+      <p>Keyboard shortcuts:</p>
+      <div class="mt-1 space-y-1 rounded-md bg-muted p-3 font-mono text-xs">
         <div>⌘N — New Task</div>
         <div>⌘W — Close Task</div>
         <div>⌘R — Read Once</div>
