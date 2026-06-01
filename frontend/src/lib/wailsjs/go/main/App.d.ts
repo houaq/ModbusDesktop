@@ -14,6 +14,8 @@ export function GetRuntimeState(arg1:string):Promise<main.taskRuntimeState>;
 
 export function GetSerialPorts():Promise<Array<string>>;
 
+export function GetVersion():Promise<string>;
+
 export function ReadCoils(arg1:string,arg2:main.ReadHoldingRequest):Promise<main.ReadBitsResponse>;
 
 export function ReadDiscreteInputs(arg1:string,arg2:main.ReadHoldingRequest):Promise<main.ReadBitsResponse>;

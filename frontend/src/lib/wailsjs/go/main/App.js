@@ -26,6 +26,10 @@ export function GetSerialPorts() {
   return window['go']['main']['App']['GetSerialPorts']();
 }
 
+export function GetVersion() {
+  return window['go']['main']['App']['GetVersion']();
+}
+
 export function ReadCoils(arg1, arg2) {
   return window['go']['main']['App']['ReadCoils'](arg1, arg2);
 }

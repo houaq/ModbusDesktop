@@ -10,6 +10,9 @@ Thumbs.db
 .env.*
 !.env.example
 !.env.test
+/.ai
+AGENTS.md
+CLAUDE.md
 
 # Logs
 *.log
